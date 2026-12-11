@@ -1,12 +1,14 @@
 import { Box, TableContainer, Table, Thead, Tr, Th, Tbody, Td, VStack, Heading, Flex, Spinner, HStack, Button, Tooltip, useToast, Input
-, InputGroup, InputLeftElement} from "@chakra-ui/react"
+, InputGroup, InputLeftElement, useDisclosure} from "@chakra-ui/react"
 import { useEffect, useState} from "react";
 import {useSearchRegistereds} from '../../hooks/useSearchRegisters';
 import { usePutGrade } from "../../hooks/usePutGrade";
+import { useExportBackup } from "../../hooks/useExportBackup";
 import { TbReload, TbCertificate } from "react-icons/tb";
 import { useDelete } from '../../hooks/useDelete';
 import GradePopover from "../modals/GradePopover";
-import { LuSearch } from "react-icons/lu";
+import BackupConfirmModal from "../modals/BackupConfirmModal";
+import { LuSearch, LuDownload } from "react-icons/lu";
 import { supabase } from "../../utils/supabase"; // refatorar
 
 
@@ -16,6 +18,8 @@ export default function RegisteredManagement() {
     const { putGrade } = usePutGrade()
     const toast = useToast()
     const {exclude} = useDelete()
+    const { exportBackup } = useExportBackup()
+    const { isOpen: isBackupOpen, onOpen: onBackupOpen, onClose: onBackupClose } = useDisclosure()
     const [searchTerm, setSearchTerm] = useState('')
 
     useEffect(() => {
@@ -89,8 +93,20 @@ export default function RegisteredManagement() {
                     borderColor={'gray.100'}
                     pb={4}
                     gap={4}
-                    justifyContent={'center'}
                 >
+                    <Tooltip label='Fazer backup dos inscritos em CSV'>
+                        <Button
+                            leftIcon={<LuDownload />}
+                            colorScheme="greenOlympics"
+                            variant="outline"
+                            size="sm"
+                            onClick={onBackupOpen}
+                            isDisabled={isLoadingTable}
+                        >
+                            Backup CSV
+                        </Button>
+                    </Tooltip>
+
                     <Heading as="h2" size="md" color="greenOlympics.600" textAlign={'center'} flex={1}>
                         Gerenciamento de Inscritos
                     </Heading>
@@ -192,6 +208,13 @@ export default function RegisteredManagement() {
                     </TableContainer>
                 )}
             </VStack>
+
+            <BackupConfirmModal
+                isOpen={isBackupOpen}
+                onClose={onBackupClose}
+                onConfirm={() => exportBackup(registereds)}
+                totalCount={registereds.length}
+            />
         </Box>
     )
 }
