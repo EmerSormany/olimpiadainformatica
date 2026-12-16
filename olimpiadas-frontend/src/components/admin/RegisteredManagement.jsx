@@ -1,15 +1,18 @@
-import { Box, TableContainer, Table, Thead, Tr, Th, Tbody, Td, VStack, Heading, Flex, Spinner, HStack, Button, Tooltip, useToast, Input
+import { Box, TableContainer, Table, Thead, Tr, Th, Tbody, Td, VStack, Heading, Flex, Spinner, HStack, Button, IconButton, Tooltip, useToast, Input
 , InputGroup, InputLeftElement, useDisclosure} from "@chakra-ui/react"
-import { useEffect, useState} from "react";
+import { useEffect, useRef, useState} from "react";
 import {useSearchRegistereds} from '../../hooks/useSearchRegisters';
 import { usePutGrade } from "../../hooks/usePutGrade";
 import { useExportBackup } from "../../hooks/useExportBackup";
+import { useImportGrades } from "../../hooks/useImportGrades";
 import { TbReload, TbCertificate } from "react-icons/tb";
 import { useDelete } from '../../hooks/useDelete';
 import GradePopover from "../modals/GradePopover";
 import BackupConfirmModal from "../modals/BackupConfirmModal";
-import { LuSearch, LuDownload } from "react-icons/lu";
+import ImportGradesModal from "../modals/ImportGradesModal";
+import { LuSearch, LuDownload, LuFileSpreadsheet } from "react-icons/lu";
 import { supabase } from "../../utils/supabase"; // refatorar
+import { normalizeCpf, parseGradesSpreadsheet } from "../../utils/parseGradesSpreadsheet";
 
 
 export default function RegisteredManagement() {
@@ -19,8 +22,16 @@ export default function RegisteredManagement() {
     const toast = useToast()
     const {exclude} = useDelete()
     const { exportBackup } = useExportBackup()
+    const { importGrades, isImporting } = useImportGrades()
     const { isOpen: isBackupOpen, onOpen: onBackupOpen, onClose: onBackupClose } = useDisclosure()
+    const { isOpen: isImportOpen, onOpen: onImportOpen, onClose: onImportClose } = useDisclosure()
     const [searchTerm, setSearchTerm] = useState('')
+    const [importPreview, setImportPreview] = useState({
+        fileName: '',
+        rows: [],
+        matchedCount: 0,
+    })
+    const fileInputRef = useRef(null)
 
     useEffect(() => {
         searchRegistereds();
@@ -82,6 +93,71 @@ export default function RegisteredManagement() {
         }
     }
 
+    const handleOpenSpreadsheetPicker = () => {
+        if (fileInputRef.current) {
+            fileInputRef.current.click();
+        }
+    }
+
+    const handleSpreadsheetSelect = async (event) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+
+        if (!file) return;
+
+        try {
+            const { gradesByCpf } = await parseGradesSpreadsheet(file);
+
+            let matchedCount = 0;
+            const previewRows = registereds.map((registered) => {
+                const normalizedCpf = normalizeCpf(registered.cpf);
+                const matchedGrade = normalizedCpf ? gradesByCpf.get(normalizedCpf) : undefined;
+                const willUpdate = matchedGrade !== undefined;
+
+                if (willUpdate) {
+                    matchedCount += 1;
+                }
+
+                return {
+                    ...registered,
+                    newGrade: willUpdate ? matchedGrade : registered.grade,
+                    willUpdate,
+                };
+            });
+
+            setImportPreview({
+                fileName: file.name,
+                rows: previewRows,
+                matchedCount,
+            });
+            onImportOpen();
+        } catch (error) {
+            console.error('Erro ao ler planilha de notas:', error);
+            toast({
+                title: 'Erro ao ler planilha',
+                description: error.message || 'Não foi possível processar o arquivo selecionado.',
+                status: 'error',
+                duration: 5000,
+                isClosable: true,
+            });
+        }
+    }
+
+    const handleConfirmImportGrades = async () => {
+        const updates = importPreview.rows
+            .filter((row) => row.willUpdate)
+            .map((row) => ({
+                id: row.id,
+                grade: row.newGrade,
+            }));
+
+        const { successCount } = await importGrades(updates);
+        if (successCount > 0) {
+            await searchRegistereds();
+        }
+        onImportClose();
+    }
+
     return (
         <Box bg="white" p={6} borderRadius="xl" boxShadow="sm" w="100%">
             <VStack spacing={6} align="stretch">
@@ -94,18 +170,51 @@ export default function RegisteredManagement() {
                     pb={4}
                     gap={4}
                 >
-                    <Tooltip label='Fazer backup dos inscritos em CSV'>
-                        <Button
-                            leftIcon={<LuDownload />}
-                            colorScheme="greenOlympics"
-                            variant="outline"
-                            size="sm"
-                            onClick={onBackupOpen}
-                            isDisabled={isLoadingTable}
-                        >
-                            Backup CSV
-                        </Button>
-                    </Tooltip>
+                    <HStack spacing={2}>
+                        <Tooltip label='Fazer backup dos inscritos em CSV'>
+                            <IconButton
+                                aria-label='Fazer backup dos inscritos em CSV'
+                                icon={<LuDownload size={18} />}
+                                colorScheme="greenOlympics"
+                                variant="outline"
+                                size="sm"
+                                onClick={onBackupOpen}
+                                isDisabled={isLoadingTable}
+                            />
+                        </Tooltip>
+
+                        <Tooltip label='Enviar Certificados'>
+                            <IconButton
+                                aria-label='Enviar Certificados'
+                                icon={<TbCertificate size={18} />}
+                                colorScheme="greenOlympics"
+                                variant="outline"
+                                size="sm"
+                                onClick={handleSendCertificates}
+                                isDisabled={isLoadingTable}
+                            />
+                        </Tooltip>
+
+                        <Tooltip label='Atualizar Notas'>
+                            <IconButton
+                                aria-label='Atualizar Notas'
+                                icon={<LuFileSpreadsheet size={18} />}
+                                colorScheme="greenOlympics"
+                                variant="outline"
+                                size="sm"
+                                onClick={handleOpenSpreadsheetPicker}
+                                isDisabled={isLoadingTable}
+                            />
+                        </Tooltip>
+
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept=".csv,.xlsx"
+                            style={{ display: 'none' }}
+                            onChange={handleSpreadsheetSelect}
+                        />
+                    </HStack>
 
                     <Heading as="h2" size="md" color="greenOlympics.600" textAlign={'center'} flex={1}>
                         Gerenciamento de Inscritos
@@ -143,14 +252,17 @@ export default function RegisteredManagement() {
                                     <Th py={4} px={2} width={'6%'}>Nota</Th>
                                     <Th py={4} px={2} width={'15%'}>Escola</Th>
                                     <Th py={4} px={2} width={'8%'} >
-                                        <HStack>
-                                            <Tooltip label='Enviar Certificados'>
-                                                <Button size='sm' colorScheme='greenOlympics' onClick={handleSendCertificates}><TbCertificate /></Button>
-                                            </Tooltip>
+                                        <Flex justify='center'>
                                             <Tooltip label='Recarregar Inscritos'>
-                                                <Button size='sm' colorScheme='greenOlympics' onClick={searchRegistereds}><TbReload /></Button>
+                                                <IconButton
+                                                    aria-label='Recarregar Inscritos'
+                                                    icon={<TbReload size={16} />}
+                                                    size='sm'
+                                                    colorScheme='greenOlympics'
+                                                    onClick={searchRegistereds}
+                                                />
                                             </Tooltip>
-                                        </HStack>
+                                        </Flex>
                                     </Th>
                                 </Tr>
                             </Thead>
@@ -214,6 +326,16 @@ export default function RegisteredManagement() {
                 onClose={onBackupClose}
                 onConfirm={() => exportBackup(registereds)}
                 totalCount={registereds.length}
+            />
+
+            <ImportGradesModal
+                isOpen={isImportOpen}
+                onClose={onImportClose}
+                onConfirm={handleConfirmImportGrades}
+                isImporting={isImporting}
+                fileName={importPreview.fileName}
+                previewRows={importPreview.rows}
+                matchedCount={importPreview.matchedCount}
             />
         </Box>
     )
