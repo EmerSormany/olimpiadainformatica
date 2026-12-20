@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { FcGoogle } from 'react-icons/fc';
 import { supabase } from '../utils/supabase';
 import { useState } from 'react';
+import { GoogleLogin } from '@react-oauth/google';
 
 const MotionContainer = motion(Container);
 
@@ -11,17 +12,16 @@ export default function Login() {
 
     const toast = useToast()
     
-    const handleGoogleLogin = async () => {
+    const handleGoogleLogin = async (crendialResponse) => {
         setIsConnecting(true);
 
-        const { error } = await supabase.auth.signInWithOAuth({
+        const { data, error } = await supabase.auth.signInWithIdToken({
             provider: 'google',
-            options: {
-                redirectTo: window.location.origin + '/admin'
-        },
+            token: crendialResponse.credential
         });
 
         if (error) {
+            console.error('Erro na autenticação com o Google:', error.message);
             toast({
                 title: 'Erro na autenticação',
                 description: error.message,
@@ -51,18 +51,14 @@ export default function Login() {
                 </Text>
             </Box>
 
-            <Button
-                w="100%" size="lg" variant="outline"
-                leftIcon={<Icon as={FcGoogle} boxSize={6} />}
-                onClick={handleGoogleLogin}
-                isLoading={isConnecting}
-                loadingText="Redirecionando..."
-                borderColor="gray.300"
-                _hover={{ bg: 'gray.50', transform: 'translateY(-1px)' }}
-                transition="all 0.2s"
-            >
-                Entrar com o Google
-            </Button>
+            <GoogleLogin
+                onSuccess={handleGoogleLogin}
+                onError={() => console.error('Falha no login com Google')}
+                theme="outline"
+                size="large"
+                text="signin_with"
+                shape="pill"
+            />
             </VStack>
         </MotionContainer>
         </Box>
