@@ -6,7 +6,10 @@ import {
   Text, 
   Heading, 
   Divider,
+  Flex,
+  Icon,
 } from '@chakra-ui/react';
+import { FaInstagram } from 'react-icons/fa';
 
 export default function Footer() {
   return (
@@ -50,9 +53,29 @@ export default function Footer() {
             <Text fontSize="sm" color="greenOlympics.300" as="a" href="mailto:opi.pc@ifpb.edu.br">
               opi.pc@ifpb.edu.br
             </Text>
-            <Text fontSize="sm" color="greenOlympics.300" as="a" href="https://www.instagram.com/opi.ifpb" target="_blank" rel="noopener noreferrer">
-              @opi.ifpb
-            </Text>
+            <Flex
+              as="a"
+              href="https://www.instagram.com/opi.ifpb"
+              target="_blank"
+              rel="noopener noreferrer"
+              align="center"
+              gap={2}
+              w="fit-content"
+              fontSize="sm"
+              color="greenOlympics.300"
+              _hover={{ opacity: 0.85 }}
+            >
+              <Flex
+                align="center"
+                justify="center"
+                bg="white"
+                borderRadius="full"
+                boxSize={6}
+              >
+                <Icon as={FaInstagram} color="#E1306C" boxSize={4} />
+              </Flex>
+              <Text as="span">opi.ifpb</Text>
+            </Flex>
           </Stack>
         </SimpleGrid>
 

@@ -10,12 +10,13 @@ import { useDelete } from '../../hooks/useDelete';
 import GradePopover from "../modals/GradePopover";
 import BackupConfirmModal from "../modals/BackupConfirmModal";
 import ImportGradesModal from "../modals/ImportGradesModal";
-import { LuSearch, LuDownload, LuFileSpreadsheet } from "react-icons/lu";
+import TruncatedCell from "./TruncatedCell";
+import { LuSearch, LuDownload, LuFileSpreadsheet, LuSchool } from "react-icons/lu";
 import { supabase } from "../../utils/supabase"; // refatorar
 import { normalizeCpf, parseGradesSpreadsheet } from "../../utils/parseGradesSpreadsheet";
 
 
-export default function RegisteredManagement() {
+export default function RegisteredManagement({ onOpenSchools }) {
 
     const {searchRegistereds, isLoadingTable, registereds} = useSearchRegistereds()
     const { putGrade } = usePutGrade()
@@ -220,19 +221,33 @@ export default function RegisteredManagement() {
                         Gerenciamento de Inscritos
                     </Heading>
 
-                    <InputGroup maxW={{base:'100%', md: '320px'}}>
-                        <InputLeftElement>
-                            <LuSearch/>                  
-                        </InputLeftElement>
-                        <Input  
-                            placeholder="Digite o nome do aluno"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            focusBorderColor="greenOlympics.500"
-                            borderRadius={'full'}
-                            bg={'gray.50'}
+                    <HStack spacing={2} w={{ base: '100%', md: 'auto' }}>
+                        <InputGroup w={{ base: '100%', md: '320px' }}>
+                            <InputLeftElement>
+                                <LuSearch/>                  
+                            </InputLeftElement>
+                            <Input  
+                                placeholder="Digite o nome do aluno"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                focusBorderColor="greenOlympics.500"
+                                borderRadius={'full'}
+                                bg={'gray.50'}
                             />
-                    </InputGroup>
+                        </InputGroup>
+
+                        <Tooltip label='Gerenciador de Escolas'>
+                            <IconButton
+                                aria-label='Gerenciador de Escolas'
+                                icon={<LuSchool size={18} />}
+                                colorScheme="greenOlympics"
+                                variant="outline"
+                                size="sm"
+                                flexShrink={0}
+                                onClick={onOpenSchools}
+                            />
+                        </Tooltip>
+                    </HStack>
                 </Flex>
 
                 { isLoadingTable ? (
@@ -286,21 +301,11 @@ export default function RegisteredManagement() {
                                                 </div>
                                             </HStack>
                                         </Td>
-                                        <Td py={3} px={2} fontWeight="medium" color="gray.700">
-                                            {registered.cpf}
-                                        </Td>
-                                        <Td py={3} px={2} fontWeight="medium" color="gray.700">
-                                            {registered.phone}
-                                        </Td>
-                                        <Td py={3} px={2} fontWeight="medium" color="gray.700">
-                                            {registered.school_year}
-                                        </Td>
-                                        <Td py={3} px={2} fontWeight="medium" color="gray.700" isTruncated>
-                                            {registered.email}
-                                        </Td>
-                                        <Td py={3} px={2} fontWeight="medium" color="gray.700">
-                                            {registered.grade || 'Sem Nota'}
-                                        </Td>
+                                        <TruncatedCell value={registered.cpf} />
+                                        <TruncatedCell value={registered.phone} />
+                                        <TruncatedCell value={registered.school_year} />
+                                        <TruncatedCell value={registered.email} />
+                                        <TruncatedCell value={registered.grade || 'Sem Nota'} />
                                         <Td py={3} px={2} fontWeight="medium" color="gray.700" whiteSpace="normal">
                                             {registered.schools?.name || 'Sem escola'}
                                         </Td>
