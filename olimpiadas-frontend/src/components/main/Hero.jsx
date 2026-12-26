@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Flex, Box, Heading, Text, Button, VStack, Image, Divider } from '@chakra-ui/react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom'
 
 import logoOPI from '../../assets/OPI_Preto.png';
 import logoIFPB from '../../assets/logo.ifpb.png';
@@ -10,9 +9,6 @@ import logoTSI from '../../assets/tsi.png';
 const MotionBox = motion(Box);
 
 export default function Hero() {
-
-  const navigate = useNavigate()
-  
   const [positions, setPositions] = useState([0, 1, 2]);
   const images = [logoOPI, logoIFPB, logoTSI];
 
@@ -136,11 +132,9 @@ export default function Hero() {
         </Text>
         <Button
           size="lg"
-          colorScheme="greenOlympics"
-          boxShadow="md"
-          _hover={{ transform: 'translateY(-2px)', boxShadow: 'lg' }}
-          transition="all 0.2s"
-          onClick={() => navigate('/form')}
+          variant="solid"
+          colorScheme="gray"
+          isDisabled
         >
           Quero me Inscrever
         </Button>
