@@ -7,6 +7,7 @@ import './App.css'
 import Form from './pages/Form'
 import Login from './pages/Login'
 import AdmPage from './pages/AdmPage'
+import Results from './pages/Results'
 import { useEffect, useState } from 'react'
 import { supabase } from './utils/supabase'
 import { GoogleOAuthProvider } from '@react-oauth/google'
@@ -48,6 +49,7 @@ function App() {
                 <Route path='/' element={ <Hero/> } />
                 <Route path='/about' element={ <About/> } />
                 <Route path='/form' element={ <Form/> } />
+                <Route path='/results' element={ <Results/> } />
                 <Route path='/login' element={ session ? <Navigate to='/admin' replace/> : <Login/> } />
                 <Route path='/admin' element={ session ? <AdmPage session={session} /> : <Navigate to='/login' replace/> } />
             </Routes>

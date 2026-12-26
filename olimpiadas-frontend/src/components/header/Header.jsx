@@ -59,7 +59,7 @@ export default function Header({session}) {
                 <Button variant="solid" colorScheme="gray" isDisabled>
                     Inscrever-se
                 </Button>
-                <Button variant="ghost" colorScheme="gray" isDisabled>
+                <Button variant="ghost" colorScheme="greenOlympics" onClick={() => navigate('/results')}>
                     Resultados
                 </Button>
                 {session ? (
@@ -114,7 +114,7 @@ export default function Header({session}) {
                     <Button variant="solid" colorScheme="gray" isDisabled w="100%">
                         Inscrever-se
                     </Button>
-                    <Button variant="ghost" colorScheme="gray" isDisabled w="100%">
+                    <Button variant="ghost" colorScheme="greenOlympics" onClick={() => { navigate('/results'); onClose(); }} w="100%">
                         Resultados
                     </Button>
                     {session ? (
